@@ -12,7 +12,7 @@
 
 #include "../inc/Bot.hpp"
 
-int ft_atoi(const char *str) {
+/* int ft_atoi(const char *str) {
 	std::stringstream ss;
 	ss << str;
 	int val;
@@ -21,7 +21,7 @@ int ft_atoi(const char *str) {
 		return (-1);
 	return (val);
 }
-
+ */
 Bot::Bot(std::string password, int port) : password(password), port(port), fd(-1)
 {
 }
