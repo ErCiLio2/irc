@@ -6,39 +6,18 @@
 /*   By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/12 14:30:25 by eteixeir          #+#    #+#             */
-/*   Updated: 2026/11/27 03:29:45 by eteixeir         ###   ########.fr       */
+/*   Updated: 2026/12/04 10:32:49 by eteixeir         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "../inc/Server.hpp"
-
-int ft_atoi(const char *str) {
-	std::stringstream ss;
-	ss << str;
-	int val;
-	ss >> val;
-	if (!ss.eof() || ss.fail() || ss.bad())
-		return (-1);
-	return (val);
-}
-
-bool equalsIgnoreCase(const std::string& s1, const std::string& s2) {
-    if (s1.length() != s2.length()) return false;
-    
-    for (size_t i = 0; i < s1.length(); ++i) {
-        if (::tolower(static_cast<unsigned char>(s1[i])) != ::tolower(static_cast<unsigned char>(s2[i]))) {
-            return false;
-        }
-    }
-    return true;
-}
+#include "../inc/Utils.hpp"
 
 volatile sig_atomic_t Server::reciveSignal = 0;
 
 Server::Server(std::string password, int port)
 	: password_server(password), port_server(port), serverSocket(-1)
-{
-}
+{}
 
 Server::~Server()
 {
@@ -89,85 +68,16 @@ void Server::signalHandler(int sig)
 	reciveSignal = 1;
 }
 
-static inline void	setReuseAddr(int socket)
-{
-	int	opt;
-
-	opt = 1;
-	if (setsockopt(socket, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
-		throw std::runtime_error("setsockopt failure");
-}
-
-static inline void	nonBlocking(int socket)
-{
-	if (fcntl(socket, F_SETFL, O_NONBLOCK) < 0)
-		throw std::runtime_error(std::string("fcntl failure: ") + strerror(errno));
-}
-
-static std::string toUpper(std::string str)
-{
-	for (size_t i = 0; i < str.size(); i++)
-		str[i] = std::toupper(static_cast<unsigned char>(str[i]));
-	return (str);
-}
-
-static bool isEmptyText(const std::string &str)
-{
-	if (str.empty())
-		return (true);
-	if (str == "\n" || str == "\r\n")
-		return (true);
-	return (false);
-} 
-
-static bool isSpecialChar(char c)
-{
-	if (c == '[' || c == ']' || c == '\\' || c == '`')
-		return (true);
-	if (c == '_' || c == '^' || c == '{' || c == '|' || c == '}')
-		return (true);
-	return (false);
-}
-
-static bool isValidNick(const std::string &nick)
-{
-	if (nick.empty() || nick.size() > 30)
-		return (false);
-	unsigned char first = static_cast<unsigned char>(nick[0]);
-	if (!std::isalpha(first) && !isSpecialChar(nick[0]))
-		return (false);
-	for (size_t i = 1; i < nick.size(); i++)
-	{
-		unsigned char ch = static_cast<unsigned char>(nick[i]);
-		if (!std::isalnum(ch) && !isSpecialChar(nick[i]) && nick[i] != '-')
-			return (false);
-	}
-	return (true);
-}
-
-static std::string buildClientPrefix(Client &cl)
-{
-	return (":" + cl.getNick() + "!" + cl.getUser() + "@" + cl.getHost());
-}
-
-static inline struct pollfd	addNewSocket(int socket)
-{
-	struct pollfd	po;
-
-	po.fd = socket;
-	po.events = POLLIN;
-	po.revents = 0;
-	return (po);
-}
-
 void Server::init(void)
 {
+	int	opt(1);
 	struct sockaddr_in	addr;
 
 	serverSocket = socket(AF_INET, SOCK_STREAM, 0);
 	if (serverSocket < 0)
 		throw std::runtime_error("Error creating socket");
-	setReuseAddr(serverSocket);
+	if (setsockopt(serverSocket, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
+		throw std::runtime_error("setsockopt failure");
 	nonBlocking(serverSocket);
 	std::memset(&addr, 0, sizeof(addr));
 	addr.sin_family = AF_INET;
@@ -253,6 +163,20 @@ std::string Server::channelModes(const std::string &name, bool isMember)
 void Server::removeChannelFromServer(Channel &channel) {
 	channel.clearInviteList();
 	channel.clearMemberAndOperatorsList();
+}
+
+std::string Server::buildClientPrefix(Client &cl){
+	return (":" + cl.getNick() + "!" + cl.getUser() + "@" + cl.getHost());
+}
+
+struct pollfd	Server::addNewSocket(int socket)
+{
+	struct pollfd	po;
+
+	po.fd = socket;
+	po.events = POLLIN;
+	po.revents = 0;
+	return (po);
 }
 
 void Server::removeClientFromServer(Client &client)
