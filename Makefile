@@ -28,7 +28,7 @@ HEADER_UTILS = inc/Replies.hpp
 SRCS_SERVER = src/Server.cpp
 HEADER_SERVER = inc/Server.hpp
 
-SRCS_BOT = src/main.cpp Bot/Bot.cpp
+SRCS_BOT = src/main.cpp utils.cpp Bot/Bot.cpp
 HEADER_BOT = inc/Bot.hpp
 
 INCLUDES = $(addprefix -I , Utils Server Parser Channel Client Bot)
