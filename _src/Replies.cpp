@@ -6,11 +6,11 @@
 /*   By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/23 09:40:26 by eteixeir          #+#    #+#             */
-/*   Updated: 2026/11/27 03:29:17 by eteixeir         ###   ########.fr       */
+/*   Updated: 2026/12/04 10:59:09 by eteixeir         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "../inc/Replies.hpp"
+#include "../_inc/Replies.hpp"
 
 std::string formatNumericReply(NumericReplies code, const std::string &target,
 	const std::string &arg1, const std::string &arg2)

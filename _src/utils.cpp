@@ -6,12 +6,12 @@
 /*   By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/04 08:55:36 by mmuzembe          #+#    #+#             */
-/*   Updated: 2026/12/04 10:33:01 by eteixeir         ###   ########.fr       */
+/*   Updated: 2026/12/04 10:59:09 by eteixeir         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "../inc/Bot.hpp"
-#include "../inc/Utils.hpp"
+#include "../_inc/Utils.hpp"
+#include "../_inc/Replies.hpp"
 
 int ft_atoi(const char *str) {
 	std::stringstream ss;
@@ -34,20 +34,14 @@ bool equalsIgnoreCase(const std::string& s1, const std::string& s2) {
     return true;
 }
 
-static inline void	nonBlocking(int socket)
-{
-	if (fcntl(socket, F_SETFL, O_NONBLOCK) < 0)
-		throw std::runtime_error(std::string("fcntl failure: ") + strerror(errno));
-}
-
-static std::string toUpper(std::string str)
+std::string toUpper(std::string str)
 {
 	for (size_t i = 0; i < str.size(); i++)
 		str[i] = std::toupper(static_cast<unsigned char>(str[i]));
 	return (str);
 }
 
-static bool isEmptyText(const std::string &str)
+bool isEmptyText(const std::string &str)
 {
 	if (str.empty())
 		return (true);
@@ -56,7 +50,7 @@ static bool isEmptyText(const std::string &str)
 	return (false);
 } 
 
-static bool isSpecialChar(char c)
+bool isSpecialChar(char c)
 {
 	if (c == '[' || c == ']' || c == '\\' || c == '`')
 		return (true);
@@ -65,7 +59,7 @@ static bool isSpecialChar(char c)
 	return (false);
 }
 
-static bool isValidNick(const std::string &nick)
+bool isValidNick(const std::string &nick)
 {
 	if (nick.empty() || nick.size() > 30)
 		return (false);
@@ -79,4 +73,10 @@ static bool isValidNick(const std::string &nick)
 			return (false);
 	}
 	return (true);
+}
+
+void	nonBlocking(int socket)
+{
+	if (fcntl(socket, F_SETFL, O_NONBLOCK) < 0)
+		throw std::runtime_error(std::string("fcntl failure: ") + strerror(errno));
 }

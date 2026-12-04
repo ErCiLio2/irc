@@ -6,34 +6,34 @@
 #    By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/10/12 13:35:33 by eteixeir          #+#    #+#              #
-#    Updated: 2026/11/27 03:33:08 by eteixeir         ###   ########.fr        #
+#    Updated: 2026/12/04 10:58:43 by eteixeir         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
 NAME=ircserv
 NAME_BOT=ircbot
 
-SRCS_CLIENT = src/Client.cpp
-HEADER_CLIENT = inc/Client.hpp
+SRCS_CLIENT = _src/Client.cpp
+HEADER_CLIENT = _inc/Client.hpp
 
-SRCS_CHANNEL = src/Channel.cpp
-HEADER_CHANNEL = inc/Channel.hpp
+SRCS_CHANNEL = _src/Channel.cpp
+HEADER_CHANNEL = _inc/Channel.hpp
 
-SRCS_PARSER = src/Message.cpp
-HEADER_PARSER = inc/Message.hpp
+SRCS_PARSER = _src/Message.cpp
+HEADER_PARSER = _inc/Message.hpp
 
-SRCS_UTILS = src/Replies.cpp
-HEADER_UTILS = inc/Replies.hpp
+SRCS_UTILS = _src/Replies.cpp
+HEADER_UTILS = _inc/Replies.hpp
 
-SRCS_SERVER = src/Server.cpp
-HEADER_SERVER = inc/Server.hpp
+SRCS_SERVER = _src/Server.cpp
+HEADER_SERVER = _inc/Server.hpp
 
-SRCS_BOT = src/main.cpp utils.cpp Bot/Bot.cpp
-HEADER_BOT = inc/Bot.hpp
+SRCS_BOT = _src/Bot.cpp
+HEADER_BOT = _inc/Bot.hpp
 
 INCLUDES = $(addprefix -I , Utils Server Parser Channel Client Bot)
 
-SRCS= src/main.cpp $(SRCS_SERVER) $(SRCS_CLIENT) $(SRCS_PARSER) $(SRCS_CHANNEL) $(SRCS_UTILS)
+SRCS= _src/main.cpp _src/utils.cpp $(SRCS_SERVER) $(SRCS_CLIENT) $(SRCS_PARSER) $(SRCS_CHANNEL) $(SRCS_UTILS)
 OBJS= $(SRCS:.cpp=.o)
 OBJS_BOT= $(SRCS_BOT:.cpp=.o)
 CXX= c++

@@ -6,14 +6,14 @@
 /*   By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/12 14:26:46 by eteixeir          #+#    #+#             */
-/*   Updated: 2026/12/04 10:30:31 by eteixeir         ###   ########.fr       */
+/*   Updated: 2026/12/04 10:54:14 by eteixeir         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef SERVER_HPP
 # define SERVER_HPP
 
-# include "Replies.hpp"
+# include "Utils.hpp"
 # include "Channel.hpp"
 # include "Client.hpp"
 # include "Message.hpp"
@@ -84,8 +84,5 @@ class Server
 		void sendTopicAllClients(const Params &c, Channel *ch, Client *requester);
 		void sendNickToAllChannels(std::set<Channel *> &chs, Client *requester, std::string &msg);
 };
-
-int ft_atoi(const char *str);
-bool equalsIgnoreCase(const std::string& s1, const std::string& s2);
 
 #endif

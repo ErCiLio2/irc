@@ -6,12 +6,11 @@
 /*   By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/12 14:30:25 by eteixeir          #+#    #+#             */
-/*   Updated: 2026/12/04 10:32:49 by eteixeir         ###   ########.fr       */
+/*   Updated: 2026/12/04 10:59:09 by eteixeir         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "../inc/Server.hpp"
-#include "../inc/Utils.hpp"
+#include "../_inc/Server.hpp"
 
 volatile sig_atomic_t Server::reciveSignal = 0;
 
@@ -66,6 +65,21 @@ void Server::signalHandler(int sig)
 {
 	(void)sig;
 	reciveSignal = 1;
+}
+
+std::string Server::buildClientPrefix(Client &cl)
+{
+	return (":" + cl.getNick() + "!" + cl.getUser() + "@" + cl.getHost());
+}
+
+struct pollfd	Server::addNewSocket(int socket)
+{
+	struct pollfd	po;
+
+	po.fd = socket;
+	po.events = POLLIN;
+	po.revents = 0;
+	return (po);
 }
 
 void Server::init(void)
@@ -163,20 +177,6 @@ std::string Server::channelModes(const std::string &name, bool isMember)
 void Server::removeChannelFromServer(Channel &channel) {
 	channel.clearInviteList();
 	channel.clearMemberAndOperatorsList();
-}
-
-std::string Server::buildClientPrefix(Client &cl){
-	return (":" + cl.getNick() + "!" + cl.getUser() + "@" + cl.getHost());
-}
-
-struct pollfd	Server::addNewSocket(int socket)
-{
-	struct pollfd	po;
-
-	po.fd = socket;
-	po.events = POLLIN;
-	po.revents = 0;
-	return (po);
 }
 
 void Server::removeClientFromServer(Client &client)

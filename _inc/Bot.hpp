@@ -6,7 +6,7 @@
 /*   By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/27 10:54:16 by eteixeir          #+#    #+#             */
-/*   Updated: 2026/11/23 16:07:22 by eteixeir         ###   ########.fr       */
+/*   Updated: 2026/12/04 10:42:05 by eteixeir         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,5 +35,4 @@ class Bot
 	void init();
 	void run();
 };
-int ft_atoi(const char *str);
 #endif

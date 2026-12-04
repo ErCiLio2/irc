@@ -6,11 +6,11 @@
 /*   By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/16 18:17:44 by eteixeir          #+#    #+#             */
-/*   Updated: 2026/11/27 03:29:05 by eteixeir         ###   ########.fr       */
+/*   Updated: 2026/12/04 10:59:09 by eteixeir         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "../inc/Message.hpp"
+#include "../_inc/Message.hpp"
 
 //<message>  ::= <command> <params> <crlf>
 void Message::parse(const std::string &raw) {

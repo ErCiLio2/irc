@@ -6,11 +6,11 @@
 /*   By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/27 11:00:32 by eteixeir          #+#    #+#             */
-/*   Updated: 2026/11/27 03:26:51 by eteixeir         ###   ########.fr       */
+/*   Updated: 2026/12/04 10:59:09 by eteixeir         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "../inc/Bot.hpp"
+#include "../_inc/Bot.hpp"
 
 Bot::Bot(std::string password, int port) : password(password), port(port), fd(-1)
 {

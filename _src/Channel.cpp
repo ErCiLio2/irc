@@ -6,11 +6,11 @@
 /*   By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/13 19:14:31 by eteixeir          #+#    #+#             */
-/*   Updated: 2026/11/27 03:29:33 by eteixeir         ###   ########.fr       */
+/*   Updated: 2026/12/04 10:59:09 by eteixeir         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "../inc/Channel.hpp"
+#include "../_inc/Channel.hpp"
 
 Channel Channel::createChannel(const std::string &channel_name, Client* op) {
 	//Maybe I need to verify the channel's name and the client op or throw an exception
