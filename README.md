@@ -83,10 +83,10 @@ We use C++98 to match the requirements of the 42 `ft_irc` subject.
 The main responsibilities are separated into dedicated components:
 
 - **Server (`Server/`):** Manages the listening socket, `poll()` loop, connected clients, channels, and command execution.
-- **Client (`Client/`):** Represents an IRC client, its connection state, authentication status, and input buffer.
-- **Channel (`Channel/`):** Manages channel members, operators, invitations, topics, and modes.
-- **Parser (`Parser/`):** Parses raw IRC protocol lines into prefixes, commands, and parameters (`Message`).
-- **Utils (`Utils/`):** Builds standardized IRC numeric replies and error messages (`Replies`).
+- **Client (`Server/Client/`):** Represents an IRC client, its connection state, authentication status, and input buffer.
+- **Channel (`Server/Channel/`):** Manages channel members, operators, invitations, topics, and modes.
+- **Message (`Server/Message/`):** Parses raw IRC protocol lines into prefixes, commands, and parameters.
+- **Utils (`Utils/`):** Shared helpers, including the standardized IRC numeric replies and error messages.
 - **Bot (`Bot/`):** Standalone IRC client that connects to the server and responds to commands in `#bot`.
 
 Keeping these parts separate makes the code easier to follow and gives each component a clear job.
@@ -96,30 +96,26 @@ Keeping these parts separate makes the code easier to follow and gives each comp
 ## Project Structure
 
 ```text
-ft_irc/
+ft_irc
 ├── Makefile
 ├── README.md
-├── main.cpp
-├── Bot/
-│   ├── Bot.cpp
-│   ├── Bot.hpp
-│   └── main.cpp
-├── Channel/
-│   ├── Channel.cpp
-│   └── Channel.hpp
-├── Client/
-│   ├── Client.cpp
-│   └── Client.hpp
-├── Parser/
-│   ├── Message.cpp
-│   └── Message.hpp
-├── Server/
-│   ├── Server.cpp
-│   └── Server.hpp
-└── Utils/
-    ├── Replies.cpp
-    └── Replies.hpp
+├── Server
+│   ├── main.cpp
+│   ├── Server.cpp / Server.hpp
+│   ├── Channel
+│   │   └── Channel.cpp / Channel.hpp
+│   ├── Client
+│   │   └── Client.cpp / Client.hpp
+│   └── Message
+│       └── Message.cpp / Message.hpp
+├── Utils
+│   └── Utils.cpp / Utils.hpp
+└── Bot
+    ├── main.cpp
+    └── Bot.cpp / Bot.hpp
 ```
+
+Object files are generated in `obj/` (mirroring the source tree) and removed by `make clean`.
 
 ---
 

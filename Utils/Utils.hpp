@@ -1,17 +1,17 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   Replies.hpp                                        :+:      :+:    :+:   */
+/*   Utils.hpp                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/10/23 09:39:59 by eteixeir          #+#    #+#             */
-/*   Updated: 2026/11/27 03:32:19 by eteixeir         ###   ########.fr       */
+/*   Created: 2026/12/08 22:05:29 by eteixeir          #+#    #+#             */
+/*   Updated: 2026/12/08 22:05:29 by eteixeir         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef REPLIES_HPP
-# define REPLIES_HPP
+#ifndef UTILS_HPP
+#define UTILS_HPP
 
 # include <string>
 # include <sstream>
@@ -82,6 +82,12 @@ enum NumericReplies {
 };
 
 std::string formatNumericReply(NumericReplies code, const std::string &target,
-	const std::string &arg1 = "", const std::string &arg2 = "");
-
+    const std::string &arg1 = "", const std::string &arg2 = "");
+int     ft_atoi(const char *str);
+void	nonBlocking(int socket);
+std::string toUpper(std::string str);
+bool    isEmptyText(const std::string &str);
+bool    isSpecialChar(char c);
+bool    isValidNick(const std::string &nick);
+bool    equalsIgnoreCase(const std::string& s1, const std::string& s2);
 #endif

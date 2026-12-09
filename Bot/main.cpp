@@ -6,15 +6,15 @@
 /*   By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/12 13:32:32 by eteixeir          #+#    #+#             */
-/*   Updated: 2026/12/04 10:59:09 by eteixeir         ###   ########.fr       */
+/*   Updated: 2026/12/08 21:31:49 by eteixeir         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include <iostream>
 #include <csignal>
 #include <cstdlib>
-#include "../_inc/Utils.hpp"
-#include "../_inc/Server.hpp"
+#include "../Utils/Utils.hpp"
+#include "Bot.hpp"
 
 # define N_ARGUMENTS 3
 
@@ -63,13 +63,13 @@ int main(int ac, char *argv[]) {
 	}
 
 	signal(SIGPIPE, SIG_IGN);
-	signal(SIGINT, Server::signalHandler);
-	signal(SIGQUIT, Server::signalHandler);
+	// signal(SIGINT, Bot::);
+	// signal(SIGQUIT, Server::signalHandler);
 
 	try {
-		Server a(argv[2], port);
-		a.init();
-		a.run();
+		Bot bot(argv[2], port);
+		bot.init();
+		bot.run();
 	}
 	catch (const std::exception &e) {
 		std::cerr << "Error: " << e.what() << std::endl;

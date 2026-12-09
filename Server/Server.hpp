@@ -6,17 +6,17 @@
 /*   By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/12 14:26:46 by eteixeir          #+#    #+#             */
-/*   Updated: 2026/12/04 10:54:14 by eteixeir         ###   ########.fr       */
+/*   Updated: 2026/12/08 22:10:59 by eteixeir         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef SERVER_HPP
 # define SERVER_HPP
 
-# include "Utils.hpp"
-# include "Channel.hpp"
-# include "Client.hpp"
-# include "Message.hpp"
+# include "../Utils/Utils.hpp"
+# include "Channel/Channel.hpp"
+# include "Client/Client.hpp"
+# include "Message/Message.hpp"
 
 class Server
 {
@@ -63,6 +63,8 @@ class Server
 		void		handleNames(int fd, const Params &c);
 		void		handlePart(int fd, const Params &c);
 		void		handleJoin(int fd, const Params &c);
+		void		joinOne(int fd, const std::string &name, const std::string &key);
+		void		sendPrivmsgTo(int fd, const std::string &to, const std::string &text, bool isNotice);
 
 	public:
 		Server(std::string password, int port);

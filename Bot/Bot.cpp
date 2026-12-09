@@ -6,11 +6,11 @@
 /*   By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/27 11:00:32 by eteixeir          #+#    #+#             */
-/*   Updated: 2026/12/04 10:59:09 by eteixeir         ###   ########.fr       */
+/*   Updated: 2026/12/08 21:32:27 by eteixeir         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "../_inc/Bot.hpp"
+#include "Bot.hpp"
 
 Bot::Bot(std::string password, int port) : password(password), port(port), fd(-1)
 {
@@ -52,6 +52,8 @@ void Bot::run()
 			break ;
 		buf[n] = '\0';
 		std::string msg(buf);
+		if (msg.find(" 464 ") != std::string::npos)
+			throw std::runtime_error("Password incorrect");
 		if (msg.find("PRIVMSG #bot :!ping") != std::string::npos)
 		{
 			std::string reply = "PRIVMSG #bot :Pong!\r\n";

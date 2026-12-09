@@ -6,11 +6,11 @@
 /*   By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/15 11:40:26 by eteixeir          #+#    #+#             */
-/*   Updated: 2026/12/04 10:59:09 by eteixeir         ###   ########.fr       */
+/*   Updated: 2026/12/08 22:12:02 by eteixeir         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "../_inc/Channel.hpp"
+#include "../Channel/Channel.hpp"
 
 Client::Client(int fd) {
 	registered = 0;

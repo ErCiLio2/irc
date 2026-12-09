@@ -6,7 +6,7 @@
 /*   By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/13 19:14:34 by eteixeir          #+#    #+#             */
-/*   Updated: 2026/11/23 16:06:34 by eteixeir         ###   ########.fr       */
+/*   Updated: 2026/12/08 22:11:43 by eteixeir         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,7 +16,7 @@
 #include <stdint.h>
 #include <set>
 #include <string>
-#include "Client.hpp"
+#include "../Client/Client.hpp"
 
 class Channel {
 	private:

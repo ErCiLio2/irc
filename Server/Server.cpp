@@ -6,11 +6,11 @@
 /*   By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/12 14:30:25 by eteixeir          #+#    #+#             */
-/*   Updated: 2026/12/04 10:59:09 by eteixeir         ###   ########.fr       */
+/*   Updated: 2026/12/08 21:37:03 by eteixeir         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "../_inc/Server.hpp"
+#include "Server.hpp"
 
 volatile sig_atomic_t Server::reciveSignal = 0;
 
@@ -383,36 +383,49 @@ void Server::handlePrivmsg(int fd, const Params &c, bool isNotice)
 		return ;
 	}
 
-	std::string msg = buildClientPrefix(*sender) + " " + cmdName + " " + c[0] + " :" + c[1] + "\r\n";
+	std::stringstream targets(c[0]);
+	std::string target;
+	while (std::getline(targets, target, ','))
+	{
+		if (!target.empty())
+			sendPrivmsgTo(fd, target, c[1], isNotice);
+	}
+}
+
+void Server::sendPrivmsgTo(int fd, const std::string &to, const std::string &text, bool isNotice)
+{
+	Client *sender = &clients[fd];
+	std::string cmdName = isNotice ? "NOTICE" : "PRIVMSG";
+	std::string msg = buildClientPrefix(*sender) + " " + cmdName + " " + to + " :" + text + "\r\n";
     if (msg.size() > 512)
     {
         msg = msg.substr(0, 510) + "\r\n";
     }
-	if (c[0][0] == '#')
+	if (to[0] == '#')
 	{
-		channel_iterator chIt = findChannel(channels, c[0]);
+		channel_iterator chIt = findChannel(channels, to);
 		if (chIt == channels.end())
 		{
 			if (!isNotice)
-				sendToClient(fd, formatNumericReply(ERR_NOSUCHCHANNEL, sender->getNick(), c[0]));
+				sendToClient(fd, formatNumericReply(ERR_NOSUCHCHANNEL, sender->getNick(), to));
 			return ;
 		}
 		Channel *ch = &chIt->second;
 		if (!ch->hasClient(sender))
 		{
 			if (!isNotice)
-				sendToClient(fd, formatNumericReply(ERR_CANNOTSENDTOCHAN, sender->getNick(), c[0]));
+				sendToClient(fd, formatNumericReply(ERR_CANNOTSENDTOCHAN, sender->getNick(), to));
 			return ;
 		}
 		ch->sendMultCastMessage(sender, msg);
 		return ;
 	}
 
-	Client *target = getClientByNick(c[0]);
+	Client *target = getClientByNick(to);
 	if (!target)
 	{
 		if (!isNotice)
-			sendToClient(fd, formatNumericReply(ERR_NOSUCHNICK, sender->getNick(), c[0]));
+			sendToClient(fd, formatNumericReply(ERR_NOSUCHNICK, sender->getNick(), to));
 		return ;
 	}
 	sendToClient(target->getMyFd(), msg);
@@ -830,23 +843,38 @@ void Server::handleJoin(int fd, const Params &c)
 		sendToClient(fd, formatNumericReply(ERR_NEEDMOREPARAMS, joiner->getNick(), "JOIN"));
 		return ;
 	}
-	if (c[0][0] != '#' || c[0].size() < 2)
+	std::stringstream names(c[0]);
+	std::stringstream keys(c.size() >= 2 ? c[1] : "");
+	std::string name;
+	while (std::getline(names, name, ','))
 	{
-		sendToClient(fd, formatNumericReply(ERR_NOSUCHCHANNEL, joiner->getNick(), c[0]));
+		std::string key;
+		std::getline(keys, key, ',');
+		if (!name.empty())
+			joinOne(fd, name, key);
+	}
+}
+
+void Server::joinOne(int fd, const std::string &name, const std::string &key)
+{
+	Client *joiner = &clients[fd];
+	if (name[0] != '#' || name.size() < 2)
+	{
+		sendToClient(fd, formatNumericReply(ERR_NOSUCHCHANNEL, joiner->getNick(), name));
 		return ;
 	}
 
-	std::string joinMsg = buildClientPrefix(*joiner) + " JOIN " + c[0] + "\r\n";
-	channel_iterator it = findChannel(channels, c[0]);
+	std::string joinMsg = buildClientPrefix(*joiner) + " JOIN " + name + "\r\n";
+	channel_iterator it = findChannel(channels, name);
 	if (it == channels.end())
 	{
-		Channel channel = Channel::createChannel(c[0], joiner);
-		channels.insert(channels.end(), std::make_pair(c[0], channel));
-		topicRestricted.insert(c[0]);
-		Channel *newCh = &channels[c[0]];
+		Channel channel = Channel::createChannel(name, joiner);
+		channels.insert(channels.end(), std::make_pair(name, channel));
+		topicRestricted.insert(name);
+		Channel *newCh = &channels[name];
 		joiner->registerMyChannel(newCh);
 		sendToClient(fd, joinMsg);
-		sendNamesReply(*this, fd, joiner, newCh, c[0]);
+		sendNamesReply(*this, fd, joiner, newCh, name);
 		return ;
 	}
 
@@ -856,9 +884,9 @@ void Server::handleJoin(int fd, const Params &c)
 		return ;
 	if (channelKeys.count(chanKey))
 	{
-		if (c.size() < 2 || c[1] != channelKeys[chanKey])
+		if (key != channelKeys[chanKey])
 		{
-			sendToClient(fd, formatNumericReply(ERR_BADCHANNELKEY, joiner->getNick(), c[0]));
+			sendToClient(fd, formatNumericReply(ERR_BADCHANNELKEY, joiner->getNick(), name));
 			return ;
 		}
 	}
@@ -869,17 +897,41 @@ void Server::handleJoin(int fd, const Params &c)
 		for (Channel::iterator mIt = members.begin(); mIt != members.end(); ++mIt)
 			sendToClient((*mIt)->getMyFd(), joinMsg);
 		if (!ch->getTopic().empty())
-			sendToClient(fd, formatNumericReply(RPL_TOPIC, joiner->getNick(), c[0], ch->getTopic()));
-		sendNamesReply(*this, fd, joiner, ch, c[0]);
+			sendToClient(fd, formatNumericReply(RPL_TOPIC, joiner->getNick(), name, ch->getTopic()));
+		sendNamesReply(*this, fd, joiner, ch, name);
 	}
 	catch (std::exception &e)
 	{
-		std::cerr << e.what() << std::endl;
 		std::string err = e.what();
 		if (err.find("TOO_MANY_MEMBERS") != std::string::npos)
-			sendToClient(fd, formatNumericReply(ERR_CHANNELISFULL, joiner->getNick(), c[0]));
+			sendToClient(fd, formatNumericReply(ERR_CHANNELISFULL, joiner->getNick(), name));
 		else if (err.find("473") != std::string::npos)
-			sendToClient(fd, formatNumericReply(ERR_INVITEONLYCHAN, joiner->getNick(), c[0]));
+			sendToClient(fd, formatNumericReply(ERR_INVITEONLYCHAN, joiner->getNick(), name));
+	}
+}
+
+void Server::handleNames(int fd, const Params &c)
+{
+	Client *client = &clients[fd];
+	if (c.empty() || isEmptyText(c[0]))
+	{
+		for (channel_iterator it = channels.begin(); it != channels.end(); ++it)
+			if (it->second.hasClient(client))
+				sendNamesReply(*this, fd, client, &it->second, it->first);
+		sendToClient(fd, formatNumericReply(RPL_ENDOFNAMES, client->getNick(), "*"));
+		return ;
+	}
+	std::stringstream ss(c[0]);
+	std::string name;
+	while (std::getline(ss, name, ','))
+	{
+		if (name.empty())
+			continue ;
+		channel_iterator it = findChannel(channels, name);
+		if (it == channels.end())
+			sendToClient(fd, formatNumericReply(RPL_ENDOFNAMES, client->getNick(), name));
+		else
+			sendNamesReply(*this, fd, client, &it->second, it->first);
 	}
 }
 
@@ -920,6 +972,8 @@ void Server::checkComands(int fd, Params c)
 		handlePart(fd, c);
 	else if (equalsIgnoreCase(cmd, "join"))
 		handleJoin(fd, c);
+	else if (equalsIgnoreCase(cmd, "names"))
+		handleNames(fd, c);
 	else
 		sendToClient(fd, formatNumericReply(ERR_UNKNOWNCOMMAND, clients[fd].getNick(), cmd));
 }
