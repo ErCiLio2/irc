@@ -61,6 +61,9 @@ class Server
 		void		handleTopic(int fd, const Params &c);
 		void		handleMode(int fd, const Params &c);
 		void		handleNames(int fd, const Params &c);
+		void		handleList(int fd, const Params &c);
+		void		handleWho(int fd, const Params &c);
+		void		handleWhois(int fd, const Params &c);
 		void		handlePart(int fd, const Params &c);
 		void		handleJoin(int fd, const Params &c);
 		void		joinOne(int fd, const std::string &name, const std::string &key);

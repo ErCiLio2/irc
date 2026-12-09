@@ -21,6 +21,7 @@
 # include <string>
 # include <sys/socket.h>
 # include <unistd.h>
+# include <ctime>
 
 class Bot
 {
@@ -28,6 +29,8 @@ class Bot
 	std::string password;
 	int port;
 	int fd;
+	void sendLine(const std::string &line);
+	void handleLine(const std::string &line);
 	
   public:
 	Bot(std::string password, int port);

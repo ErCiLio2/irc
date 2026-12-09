@@ -103,19 +103,33 @@ void Server::init(void)
 	if (listen(serverSocket, SOMAXCONN) < 0)
 		throw std::runtime_error(std::string("listen failure: ") + strerror(errno));
 	pollFds.push_back(addNewSocket(serverSocket));
-	std::cout << "Server listening on port " << port_server << std::endl;
+	{
+		std::ostringstream oss;
+		oss << "Server listening on port " << port_server;
+		logMsg(LOG_INFO, oss.str());
+	}
 }
 
 void Server::disconnectClient(size_t index)
 {
 	int value = pollFds[index].fd;
+	std::ostringstream who;
+	if (clients.count(value))
+		who << (clients[value].getNick().empty() ? "*" : clients[value].getNick())
+			<< " (" << clients[value].getHost() << ")";
+	else
+		who << "unknown";
 	sendBuffers.erase(value);
 	if (clients.count(value))
 		removeClientFromServer(clients[value]); // Correcao 1
 	close(value);
 	clients.erase(value); // Correcao 2
 	pollFds.erase(pollFds.begin() + index);
-	std::cout << "Disconnected client " << value << std::endl;
+	{
+		std::ostringstream oss;
+		oss << "Disconnected fd " << value << ": " << who.str();
+		logMsg(LOG_INFO, oss.str());
+	}
 }
 
 
@@ -242,6 +256,11 @@ void Server::tryRegisterWelcome(int fd, bool wasRegistered)
 	sendToClient(fd, formatNumericReply(RPL_YOURHOST, nick));
 	sendToClient(fd, formatNumericReply(RPL_CREATED, nick, "today"));
 	sendToClient(fd, formatNumericReply(RPL_MYINFO, nick));
+	sendToClient(fd, formatNumericReply(RPL_MOTDSTART, nick));
+	sendToClient(fd, formatNumericReply(RPL_MOTD, nick, "Welcome to " SERVER_NAME "!"));
+	sendToClient(fd, formatNumericReply(RPL_MOTD, nick, "Commands: JOIN PART PRIVMSG NOTICE KICK INVITE TOPIC MODE NAMES LIST WHO WHOIS PING QUIT"));
+	sendToClient(fd, formatNumericReply(RPL_ENDOFMOTD, nick));
+	logMsg(LOG_INFO, "Registered: " + fullId);
 }
 
 void Server::handleQuit(int fd, const Params &c)
@@ -251,6 +270,12 @@ void Server::handleQuit(int fd, const Params &c)
 		reason = c[0];
 
 	Client *quitter = &clients[fd];
+	logMsg(LOG_INFO, "Quit: " + quitter->getNick() + " (" + reason + ")");
+	{
+		std::string bye = quitter->getOutputBuffer() + "ERROR :Closing Link: " + quitter->getHost() + " (" + reason + ")\r\n";
+		send(fd, bye.c_str(), bye.size(), MSG_DONTWAIT);
+		quitter->getOutputBuffer().clear();
+	}
 	std::string quitMsg = buildClientPrefix(*quitter) + " QUIT :" + reason + "\r\n";
 	std::set<Channel*> &chans = quitter->getMyChannels();
 	for (std::set<Channel*>::iterator it = chans.begin(); it != chans.end(); ++it)
@@ -304,6 +329,7 @@ void Server::handlePass(int fd, const Params &c)
 	}
 	if (c[0] != password_server)
 	{
+		logMsg(LOG_WARN, "Wrong password from " + cl.getHost());
 		sendToClient(fd, formatNumericReply(ERR_PASSWDMISMATCH, cl.getNick()));
 		return ;
 	}
@@ -337,10 +363,10 @@ void Server::handleNick(int fd, const Params &c)
 		cl.setNick(c[0]);
 	else {
 		std::string nick_message = buildClientPrefix(cl) + " NICK :" + c[0] + "\r\n";;
-		std::cerr << nick_message << std::endl; // Logs
+		logMsg(LOG_INFO, "Nick change: " + cl.getNick() + " -> " + c[0]);
 		std::set<Channel *> &chs = cl.getMyChannels();
 		sendNickToAllChannels(chs, &cl, nick_message);
-		cl.textMe(nick_message);
+		sendToClient(fd, nick_message);
 		cl.setNick(c[0]);
 	}
 	tryRegisterWelcome(fd, wasReg);
@@ -440,8 +466,6 @@ void Server::handleInvite(int fd, const Params &c)
 		return ;
 	}
 	channel_iterator it = findChannel(channels, c[1]);
-	std::cout << "Client: " << c[0] << std::endl;
-	std::cout << "Channel: " << c[1] << std::endl;
 	if (it == channels.end())
 	{
 		sendToClient(fd, formatNumericReply(ERR_NOSUCHCHANNEL, requester->getNick(), c[1]));
@@ -472,7 +496,8 @@ void Server::handleInvite(int fd, const Params &c)
 	ch->inviteClient(target);
 	/* By eteixeir*/
 	std::string invite_message = buildClientPrefix(*requester) + " INVITE " + c[0] + " " + c[1] + "\r\n";
-	target->textMe(invite_message);
+	sendToClient(target->getMyFd(), invite_message);
+	logMsg(LOG_INFO, requester->getNick() + " invited " + target->getNick() + " to " + c[1]);
 	sendToClient(fd, formatNumericReply(RPL_INVITING, requester->getNick(), c[0], c[1]));
 }
 
@@ -515,6 +540,7 @@ void Server::handleKick(int fd, const Params &c)
 	std::set<Client*> &members = ch->getMembersList();
 	for (Channel::iterator mIt = members.begin(); mIt != members.end(); ++mIt)
 		sendToClient((*mIt)->getMyFd(), kickMsg);
+	logMsg(LOG_INFO, requester->getNick() + " kicked " + target->getNick() + " from " + c[0] + " (" + reason + ")");
 	ch->eraseClient(target);
 	target->removeChannelFromRegister(ch);
 	if (ch->membersSize() == 0)
@@ -597,6 +623,14 @@ void Server::handleMode(int fd, const Params &c)
 	if (c.empty() || isEmptyText(c[0]))
 	{
 		sendToClient(fd, formatNumericReply(ERR_NEEDMOREPARAMS, requester->getNick(), "MODE"));
+		return ;
+	}
+	if (c[0][0] != '#')
+	{
+		if (!equalsIgnoreCase(c[0], requester->getNick()))
+			sendToClient(fd, formatRawReply(502, requester->getNick(), ":Cannot change mode for other users"));
+		else
+			sendToClient(fd, formatRawReply(RPL_UMODEIS, requester->getNick(), "+"));
 		return ;
 	}
 	channel_iterator it = findChannel(channels, c[0]);
@@ -728,6 +762,8 @@ void Server::handleMode(int fd, const Params &c)
 					appliedModes += 'l';
 					appliedArgs += " " + limStr;
 				}
+				else
+					sendToClient(fd, formatRawReply(461, requester->getNick(), "MODE :Invalid limit '" + limStr + "' (must be a positive number)"));
 			}
 			else
 				sendToClient(fd, formatNumericReply(ERR_NEEDMOREPARAMS, requester->getNick(), "MODE"));
@@ -766,6 +802,7 @@ void Server::handleMode(int fd, const Params &c)
 	if (!appliedModes.empty())
 	{
 		std::string modeMsg = buildClientPrefix(*requester) + " MODE " + c[0] + " " + appliedModes + appliedArgs + "\r\n";
+		logMsg(LOG_INFO, requester->getNick() + " set mode " + appliedModes + appliedArgs + " on " + c[0]);
 		std::set<Client*> &members = ch->getMembersList();
 		for (Channel::iterator mIt = members.begin(); mIt != members.end(); ++mIt)
 			sendToClient((*mIt)->getMyFd(), modeMsg);
@@ -812,6 +849,7 @@ void Server::handlePart(int fd, const Params &c)
 		for (Channel::iterator mIt = members.begin(); mIt != members.end(); ++mIt)
 			sendToClient((*mIt)->getMyFd(), partMsg);
 
+		logMsg(LOG_INFO, client->getNick() + " left " + name);
 		ch->eraseClient(client);
 		client->removeChannelFromRegister(ch);
 		if (ch->membersSize() == 0)
@@ -875,6 +913,7 @@ void Server::joinOne(int fd, const std::string &name, const std::string &key)
 		joiner->registerMyChannel(newCh);
 		sendToClient(fd, joinMsg);
 		sendNamesReply(*this, fd, joiner, newCh, name);
+		logMsg(LOG_INFO, joiner->getNick() + " created " + name);
 		return ;
 	}
 
@@ -899,6 +938,7 @@ void Server::joinOne(int fd, const std::string &name, const std::string &key)
 		if (!ch->getTopic().empty())
 			sendToClient(fd, formatNumericReply(RPL_TOPIC, joiner->getNick(), name, ch->getTopic()));
 		sendNamesReply(*this, fd, joiner, ch, name);
+		logMsg(LOG_INFO, joiner->getNick() + " joined " + name);
 	}
 	catch (std::exception &e)
 	{
@@ -933,6 +973,88 @@ void Server::handleNames(int fd, const Params &c)
 		else
 			sendNamesReply(*this, fd, client, &it->second, it->first);
 	}
+}
+
+void Server::handleList(int fd, const Params &c)
+{
+	Client *client = &clients[fd];
+	std::set<std::string> filter;
+	if (!c.empty() && !isEmptyText(c[0]))
+	{
+		std::stringstream ss(c[0]);
+		std::string name;
+		while (std::getline(ss, name, ','))
+			filter.insert(toUpper(name));
+	}
+	sendToClient(fd, formatRawReply(RPL_LISTSTART, client->getNick(), "Channel :Users  Name"));
+	for (channel_iterator it = channels.begin(); it != channels.end(); ++it)
+	{
+		if (!filter.empty() && !filter.count(toUpper(it->first)))
+			continue ;
+		std::ostringstream oss;
+		oss << it->first << " " << it->second.membersSize() << " :" << it->second.getTopic();
+		sendToClient(fd, formatRawReply(RPL_LIST, client->getNick(), oss.str()));
+	}
+	sendToClient(fd, formatRawReply(RPL_LISTEND, client->getNick(), ":End of /LIST"));
+}
+
+void Server::handleWho(int fd, const Params &c)
+{
+	Client *client = &clients[fd];
+	std::string mask = (c.empty() || isEmptyText(c[0])) ? "*" : c[0];
+
+	channel_iterator it = findChannel(channels, mask);
+	if (it != channels.end())
+	{
+		std::set<Client*> &members = it->second.getMembersList();
+		for (Channel::iterator mIt = members.begin(); mIt != members.end(); ++mIt)
+		{
+			std::string flags = "H";
+			if (it->second.isOperator(*mIt))
+				flags += "@";
+			sendToClient(fd, formatRawReply(RPL_WHOREPLY, client->getNick(),
+				it->first + " " + (*mIt)->getUser() + " " + (*mIt)->getHost() + " " + SERVER_NAME + " "
+				+ (*mIt)->getNick() + " " + flags + " :0 " + (*mIt)->getRealName()));
+		}
+	}
+	else if (Client *t = getClientByNick(mask))
+		sendToClient(fd, formatRawReply(RPL_WHOREPLY, client->getNick(),
+			"* " + t->getUser() + " " + t->getHost() + " " + SERVER_NAME + " " + t->getNick()
+			+ " H :0 " + t->getRealName()));
+	sendToClient(fd, formatRawReply(RPL_ENDOFWHO, client->getNick(), mask + " :End of /WHO list"));
+}
+
+void Server::handleWhois(int fd, const Params &c)
+{
+	Client *client = &clients[fd];
+	if (c.empty() || isEmptyText(c[0]))
+	{
+		sendToClient(fd, formatNumericReply(ERR_NONICKNAMEGIVEN, client->getNick()));
+		return ;
+	}
+	Client *t = getClientByNick(c[c.size() - 1]);
+	if (!t)
+	{
+		sendToClient(fd, formatNumericReply(ERR_NOSUCHNICK, client->getNick(), c[c.size() - 1]));
+		return ;
+	}
+	sendToClient(fd, formatRawReply(RPL_WHOISUSER, client->getNick(),
+		t->getNick() + " " + t->getUser() + " " + t->getHost() + " * :" + t->getRealName()));
+	sendToClient(fd, formatRawReply(RPL_WHOISSERVER, client->getNick(),
+		t->getNick() + " " + SERVER_NAME + " :ft_irc"));
+	std::string chans;
+	std::set<Channel*> &mine = t->getMyChannels();
+	for (std::set<Channel*>::iterator it = mine.begin(); it != mine.end(); ++it)
+	{
+		if (!chans.empty())
+			chans += " ";
+		if ((*it)->isOperator(t))
+			chans += "@";
+		chans += (*it)->getName();
+	}
+	if (!chans.empty())
+		sendToClient(fd, formatRawReply(RPL_WHOISCHANNELS, client->getNick(), t->getNick() + " :" + chans));
+	sendToClient(fd, formatRawReply(RPL_ENDOFWHOIS, client->getNick(), t->getNick() + " :End of /WHOIS list"));
 }
 
 void Server::checkComands(int fd, Params c)
@@ -974,8 +1096,17 @@ void Server::checkComands(int fd, Params c)
 		handleJoin(fd, c);
 	else if (equalsIgnoreCase(cmd, "names"))
 		handleNames(fd, c);
+	else if (equalsIgnoreCase(cmd, "list"))
+		handleList(fd, c);
+	else if (equalsIgnoreCase(cmd, "who"))
+		handleWho(fd, c);
+	else if (equalsIgnoreCase(cmd, "whois"))
+		handleWhois(fd, c);
 	else
+	{
+		logMsg(LOG_WARN, "Unknown command '" + cmd + "' from " + clients[fd].getNick());
 		sendToClient(fd, formatNumericReply(ERR_UNKNOWNCOMMAND, clients[fd].getNick(), cmd));
+	}
 }
 
 void Server::extractMessage(int fd)
@@ -1040,7 +1171,7 @@ void Server::acceptNewClient(void)
 	}
 	catch (const std::exception &e)
 	{
-		std::cerr << e.what() << std::endl;
+		logMsg(LOG_ERROR, e.what());
 		close(newSocket);
 		return ;
 	}
@@ -1048,6 +1179,11 @@ void Server::acceptNewClient(void)
 	newClient.setHostname(inet_ntoa(clientAddr.sin_addr));
 	clients[newSocket] = newClient;
 	pollFds.push_back(addNewSocket(newSocket));
+	{
+		std::ostringstream oss;
+		oss << "New connection fd " << newSocket << " from " << inet_ntoa(clientAddr.sin_addr);
+		logMsg(LOG_INFO, oss.str());
+	}
 }
 
 bool Server::handleClientRead(size_t index)
@@ -1144,5 +1280,6 @@ void Server::run(void)
 			}
 		}
 	}
-	std::cout << std::endl << "Shutting down server" << std::endl;
+	std::cout << std::endl;
+	logMsg(LOG_INFO, "Shutting down server");
 }

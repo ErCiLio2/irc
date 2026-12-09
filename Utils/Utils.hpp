@@ -33,6 +33,8 @@
 # include <stdexcept>
 # include <stdlib.h>
 # include <signal.h>
+# include <ctime>
+# include <iostream>
 
 #	define SERVER_NAME "irc.webserver.c++98"
 
@@ -69,7 +71,17 @@ enum NumericReplies {
 	RPL_CREATED           = 3,
 	RPL_MYINFO            = 4,
 
+	RPL_UMODEIS           = 221,
+	RPL_ENDOFWHO          = 315,
+	RPL_LISTSTART         = 321,
+	RPL_LIST              = 322,
+	RPL_LISTEND           = 323,
 	RPL_CHANNELMODEIS     = 324,
+	RPL_WHOREPLY          = 352,
+	RPL_WHOISUSER         = 311,
+	RPL_WHOISSERVER       = 312,
+	RPL_ENDOFWHOIS        = 318,
+	RPL_WHOISCHANNELS     = 319,
 	RPL_NOTOPIC           = 331,
 	RPL_TOPIC             = 332,
 	RPL_INVITING          = 341,
@@ -83,6 +95,11 @@ enum NumericReplies {
 
 std::string formatNumericReply(NumericReplies code, const std::string &target,
     const std::string &arg1 = "", const std::string &arg2 = "");
+std::string formatRawReply(int code, const std::string &target, const std::string &text);
+
+enum LogLevel { LOG_INFO, LOG_WARN, LOG_ERROR };
+void	logMsg(LogLevel level, const std::string &msg);
+
 int     ft_atoi(const char *str);
 void	nonBlocking(int socket);
 std::string toUpper(std::string str);

@@ -41,28 +41,86 @@ void Bot::init()
 	send(fd, auth.c_str(), auth.size(), 0);
 }
 
+void Bot::sendLine(const std::string &line)
+{
+	std::string out = line + "\r\n";
+	send(fd, out.c_str(), out.size(), 0);
+}
+
+void Bot::handleLine(const std::string &line)
+{
+	if (line.find(" 464 ") != std::string::npos)
+		throw std::runtime_error("Password incorrect");
+	if (line.compare(0, 5, "PING ") == 0)
+	{
+		sendLine("PONG " + line.substr(5));
+		return ;
+	}
+	if (line.empty() || line[0] != ':')
+		return ;
+
+	size_t bang = line.find('!');
+	size_t sp = line.find(' ');
+	if (bang == std::string::npos || sp == std::string::npos || bang > sp)
+		return ;
+	std::string nick = line.substr(1, bang - 1);
+	std::istringstream iss(line.substr(sp + 1));
+	std::string cmd, target;
+	iss >> cmd >> target;
+
+	if (cmd == "JOIN" && nick != "bot")
+	{
+		std::string chan = target.empty() || target[0] != ':' ? target : target.substr(1);
+		sendLine("PRIVMSG " + chan + " :Bem-vindo, " + nick + "! Escreve !help para ver os comandos.");
+		return ;
+	}
+	if (cmd != "PRIVMSG")
+		return ;
+	size_t colon = line.find(" :", sp);
+	if (colon == std::string::npos)
+		return ;
+	std::string text = line.substr(colon + 2);
+	std::string dest = (!target.empty() && target[0] == '#') ? target : nick;
+
+	if (text == "!ping")
+		sendLine("PRIVMSG " + dest + " :Pong!");
+	else if (text == "!help")
+		sendLine("PRIVMSG " + dest + " :Comandos: !ping, !help, !time, !hello, !echo <texto>");
+	else if (text == "!hello")
+		sendLine("PRIVMSG " + dest + " :Ola, " + nick + "!");
+	else if (text == "!time")
+	{
+		char buf[64];
+		time_t now = time(NULL);
+		strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", localtime(&now));
+		sendLine("PRIVMSG " + dest + " :Hora do servidor: " + buf);
+	}
+	else if (text.compare(0, 6, "!echo ") == 0 && text.size() > 6)
+		sendLine("PRIVMSG " + dest + " :" + text.substr(6));
+	else if (text.compare(0, 1, "!") == 0)
+		sendLine("PRIVMSG " + dest + " :Comando desconhecido. Usa !help.");
+}
+
 void Bot::run()
 {
-	char	buf[1024];
+	char		buf[1024];
+	std::string pending;
 
 	while (true)
 	{
 		int n = recv(fd, buf, sizeof(buf) - 1, 0);
 		if (n <= 0)
 			break ;
-		buf[n] = '\0';
-		std::string msg(buf);
-		if (msg.find(" 464 ") != std::string::npos)
-			throw std::runtime_error("Password incorrect");
-		if (msg.find("PRIVMSG #bot :!ping") != std::string::npos)
+		pending.append(buf, n);
+		size_t pos;
+		while ((pos = pending.find('\n')) != std::string::npos)
 		{
-			std::string reply = "PRIVMSG #bot :Pong!\r\n";
-			send(fd, reply.c_str(), reply.size(), 0);
-		}
-		else if (msg.find("PRIVMSG #bot :!help") != std::string::npos)
-		{
-			std::string reply = "PRIVMSG #bot :Comandos disponiveis: !ping, !help\r\n";
-			send(fd, reply.c_str(), reply.size(), 0);
+			std::string line = pending.substr(0, pos);
+			pending.erase(0, pos + 1);
+			if (!line.empty() && line[line.size() - 1] == '\r')
+				line.erase(line.size() - 1);
+			handleLine(line);
 		}
 	}
+	std::cerr << "Connection closed by server" << std::endl;
 }

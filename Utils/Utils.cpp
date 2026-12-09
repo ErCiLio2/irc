@@ -208,7 +208,34 @@ std::string formatNumericReply(NumericReplies code, const std::string &target,
 		case ERR_CHANOPRIVSNEEDED:
 			oss << " " << arg1 << " :You're not channel operator";
 			break;
+		default:
+			break;
 	}
 	oss << "\r\n";
 	return (oss.str());
+}
+
+std::string formatRawReply(int code, const std::string &target, const std::string &text)
+{
+	std::ostringstream oss;
+
+	oss << ":" << SERVER_NAME << " "
+		<< std::setw(3) << std::setfill('0') << code
+		<< " " << (target.empty() ? "*" : target) << " " << text << "\r\n";
+	return (oss.str());
+}
+
+void logMsg(LogLevel level, const std::string &msg)
+{
+	char		stamp[32];
+	time_t		now = time(NULL);
+	const char	*tag = "INFO ";
+
+	std::strftime(stamp, sizeof(stamp), "%Y-%m-%d %H:%M:%S", std::localtime(&now));
+	if (level == LOG_WARN)
+		tag = "WARN ";
+	else if (level == LOG_ERROR)
+		tag = "ERROR";
+	std::ostream &out = (level == LOG_INFO) ? std::cout : std::cerr;
+	out << "[" << stamp << "] [" << tag << "] " << msg << std::endl;
 }
