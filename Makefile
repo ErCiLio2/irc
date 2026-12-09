@@ -6,7 +6,7 @@
 #    By: eteixeir <eteixeir@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/10/12 13:35:33 by eteixeir          #+#    #+#              #
-#    Updated: 2026/12/08 22:09:29 by eteixeir         ###   ########.fr        #
+#    Updated: 2026/12/09 16:19:26 by eteixeir         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -25,11 +25,8 @@ OBJ_DIR = obj
 OBJS= $(addprefix $(OBJ_DIR)/, $(SRCS:.cpp=.o))
 
 NAME_BOT=ircbot
-SRCS_BOT = Bot/Bot.cpp\
-	Bot/main.cpp\
-	Utils/Utils.cpp
-HEADER_BOT = Bot/Bot.hpp\
-	Utils/Utils.hpp
+SRCS_BOT = Bot/Bot.cpp Bot/main.cpp Utils/Utils.cpp
+HEADER_BOT = Bot/Bot.hpp Utils/Utils.hpp
 OBJS_BOT= $(addprefix $(OBJ_DIR)/, $(SRCS_BOT:.cpp=.o))
 
 INCLUDES = $(addprefix -I , Utils Server Parser Channel Client Bot)
